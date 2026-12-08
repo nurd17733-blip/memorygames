@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Card Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#fbc2eb,#c2a6f7);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 520px;
+    padding: 25px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 10px 30px #0002;
+}
+
+h1 {
+    color: #b45cae;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #888;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-around;
+    background: #fff0fa;
+    padding: 15px;
+    border-radius: 15px;
+    margin: 20px 0;
+    color: #a64ca6;
+    font-weight: bold;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 10px;
+}
+
+.card {
+    height: 90px;
+    border: none;
+    border-radius: 15px;
+    background: #d99bdc;
+    font-size: 35px;
+    cursor: pointer;
+    transition: 0.3s;
+    color: white;
+}
+
+.card:hover {
+    transform: scale(1.04);
+}
+
+.card.open,
+.card.matched {
+    background: #ffe0f2;
+    color: #a64ca6;
+    cursor: default;
+}
+
+.card.matched {
+    background: #d8f5df;
+}
+
+#message {
+    margin-top: 20px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #a64ca6;
+    min-height: 25px;
+}
+
+.restart {
+    margin-top: 15px;
+    padding: 13px 30px;
+    border: none;
+    border-radius: 12px;
+    background: #b45cae;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.restart:hover {
+    background: #91458c;
+}
+
+@media(max-width:400px) {
+    .card { height: 70px; font-size: 28px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌸 Memory Card Game</h1>
+    <p class="subtitle">Find the matching pairs!</p>
+
+    <div class="stats">
+        <div>Moves: <span id="moves">0</span></div>
+        <div>Pairs: <span id="pairs">0</span>/8</div>
+        <div>Time: <span id="time">0</span>s</div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div id="message">Good luck! 💗</div>
+
+    <button class="restart" onclick="startGame()">
+        🔄 Restart Game
+    </button>
+
+</div>
+
+<script>
+
+const symbols = [
+    "🐱","🐶","🐰","🐼",
+    "🦋","🌸","🍓","🍒"
+];
+
+let cards = [];
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let moves = 0;
+let pairs = 0;
+let seconds = 0;
+let timer = null;
+let started = false;
+
+function startGame() {
+
+    clearInterval(timer);
+
+    cards = [...symbols, ...symbols]
+        .sort(() => Math.random() - 0.5);
+
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+    moves = 0;
+    pairs = 0;
+    seconds = 0;
+    started = false;
+
+    document.getElementById("moves").innerText = 0;
+    document.getElementById("pairs").innerText = 0;
+    document.getElementById("time").innerText = 0;
+    document.getElementById("message").innerText = "Good luck! 💗";
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+
+    cards.forEach((symbol,index) => {
+
+        const card = document.createElement("button");
+
+        card.className = "card";
+        card.type = "button";
+        card.innerText = "?";
+        card.dataset.symbol = symbol;
+
+        card.onclick = () => flipCard(card);
+
+        grid.appendChild(card);
+    });
+}
+
+function flipCard(card) {
+
+    if (
+        lockBoard ||
+        card.classList.contains("open") ||
+        card.classList.contains("matched")
+    ) return;
+
+    if (!started) {
+        started = true;
+        timer = setInterval(() => {
+            seconds++;
+            document.getElementById("time").innerText = seconds;
+        },1000);
+    }
+
+    card.innerText = card.dataset.symbol;
+    card.classList.add("open");
+
+    if (!firstCard) {
+        firstCard = card;
+        return;
+    }
+
+    secondCard = card;
+    moves++;
+
+    document.getElementById("moves").innerText = moves;
+
+    if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+
+        pairs++;
+
+        document.getElementById("pairs").innerText = pairs;
+
+        resetTurn();
+
+        if (pairs === 8) {
+            clearInterval(timer);
+            document.getElementById("message").innerText =
+                "🎉 YOU WIN! Congratulations! 💗";
+        }
+
+    } else {
+
+        lockBoard = true;
+
+        setTimeout(() => {
+
+            firstCard.innerText = "?";
+            secondCard.innerText = "?";
+
+            firstCard.classList.remove("open");
+            secondCard.classList.remove("open");
+
+            resetTurn();
+
+        },1000);
+    }
+}
+
+function resetTurn() {
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
